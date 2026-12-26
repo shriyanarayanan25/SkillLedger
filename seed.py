@@ -89,6 +89,12 @@ for s, e in chunks(N_PROJ):
 for t, c in [("users","user_id"),("skills","skill_id"),("projects","project_id"),("wallets","wallet_id"),("proposals","proposal_id"),("ledger_entries","entry_id")]:
     cur.execute(f"SELECT setval(pg_get_serial_sequence('{t}','{c}'), (SELECT max({c}) FROM {t}))")
 cur.execute("ALTER TABLE users ENABLE TRIGGER USER; ALTER TABLE ledger_entries ENABLE TRIGGER USER")
+cur.execute("INSERT INTO users(name,email,role) VALUES ('Lab admin','admin@demo.test','admin') RETURNING user_id")
+admin = cur.fetchone()[0]
+for username, uid in [("client", 1), ("freelancer", n_clients + 1), ("admin", admin)]:
+    cur.execute("INSERT INTO demo_logins VALUES (%s,%s,crypt(%s,gen_salt('bf',10)))",
+                (username, uid, "LedgerDemo!" + username))
 conn.commit(); print(f"\nloaded ~{total:,} rows in {time.time()-t0:.0f}s; building indexes...")
 cur.execute(pathlib.Path("sql/03_indexes.sql").read_text()); conn.commit()
 conn.autocommit = True; cur.execute("ANALYZE"); print("done.")
+conn.close()

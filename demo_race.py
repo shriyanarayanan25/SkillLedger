@@ -1,9 +1,12 @@
 """Double-payment race: two concurrent releases of the same milestone, unsafe vs FOR UPDATE."""
 import threading, uuid
-from db import connect, q
+from functools import partial
+from db import transaction, q as query
 
-def setup():
-    c = connect(autocommit=True); cur = c.cursor(); tag = uuid.uuid4().hex[:8]
+q = partial(query, schema="race_lab")
+
+def setup(cur):
+    tag = uuid.uuid4().hex[:8]
     ids = []
     for role in ("client", "freelancer"):
         cur.execute("INSERT INTO users(name,email,role,hourly_rate) VALUES (%s,%s,%s,%s) RETURNING user_id",
@@ -24,14 +27,17 @@ def setup():
     return ms[0], fw
 
 def race(safe: bool):
-    m, fw = setup(); out = [None, None]; bar = threading.Barrier(2)
+    with transaction("race_lab") as cur:
+        m, fw = setup(cur)
+    out = [None, None]; bar = threading.Barrier(2)
     def worker(i):
-        c = connect()
         try:
-            cur = c.cursor(); bar.wait(); cur.execute("SELECT fn_release_milestone(%s, %s)", (m, safe)); c.commit(); out[i] = "OK: released"
+            with transaction("race_lab") as cur:
+                bar.wait(timeout=10)
+                cur.execute("SELECT fn_release_milestone(%s, %s)", (m, safe))
+            out[i] = "OK: released"
         except Exception as e:
-            c.rollback(); out[i] = "REJECTED: " + str(e).splitlines()[0]
-        finally: c.close()
+            out[i] = "REJECTED: " + str(e).splitlines()[0]
     ts = [threading.Thread(target=worker, args=(i,)) for i in range(2)]
     [t.start() for t in ts]; [t.join() for t in ts]
     payouts = int(q("SELECT count(*) n FROM ledger_entries WHERE milestone_id=%s AND wallet_id=%s AND kind='release'", (m, fw)).n[0])
