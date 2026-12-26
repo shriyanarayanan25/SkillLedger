@@ -29,15 +29,15 @@ For MiniLM semantic matching, install `sentence-transformers` before seeding and
 
 ### Demo accounts
 
-Select an account in the sidebar. Sign out to switch roles while keeping the selected project. These published credentials are for local demonstrations only. PostgreSQL stores salted bcrypt hashes via pgcrypto. The app enforces roles within a shared database connection identity. This is a classroom login, not production access control.
+Choose **Client**, **Freelancer** or **Admin** on the sign-in screen. This passwordless role picker is for a local classroom demo only. Sign out in the sidebar to switch roles while keeping the selected project.
 
-| Account | Password | What to demonstrate |
-| --- | --- | --- |
-| client | `LedgerDemo!client` | Post projects, choose an offer, fund and release own milestones |
-| freelancer | `LedgerDemo!freelancer` | Submit a bid as the signed-in freelancer and view the resulting contract |
-| admin | `LedgerDemo!admin` | Analytics, reconciliation, isolated race demo and assisted bidding on behalf of a freelancer |
+| Account | Available pages |
+| --- | --- |
+| Client | Home, Browse Projects, Post Project, Matches, Contracts, Payment Simulation |
+| Freelancer | Home, Browse Projects, Contracts, Payment Simulation |
+| Admin | Admin / Analytics, Database Design & Integrity, Payment Simulation |
 
-Guests can browse, inspect matches and run the isolated Payment Simulation. Contract participants can each publish one review after completion.
+The marketplace pages use real project records. Use Payment Simulation or the admin demonstrations for isolated practice.
 
 ![Ranked freelancer profiles with skills, rate, availability and score](docs/matches.png)
 
