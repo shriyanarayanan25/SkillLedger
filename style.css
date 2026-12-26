@@ -1,0 +1,47 @@
+
+.block-container {max-width:1200px; padding-top:3.6rem}
+.mast,.steps,.rank,.receipt {display:flex;align-items:center;gap:1rem}
+.mast {gap:9px;padding-bottom:8px}
+.mast strong {font:800 1.85rem Arial,sans-serif;letter-spacing:-1.2px}
+.mast strong span {color:#087448}
+.mast small {margin-left:auto;color:#486056;font-weight:600}
+h2,h3 {letter-spacing:-.03em}
+.stButton button,.stFormSubmitButton button {min-height:44px;padding:0 1.5rem}
+.stButton button p,.stFormSubmitButton button p {font-weight:600}
+.steps {gap:5px;margin:8px 0}
+.steps span {flex:1;border-top:4px solid #dae3de;padding-top:8px;color:#52615a}
+@keyframes fillstep {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
+@media(prefers-reduced-motion:no-preference){.flow .done {animation:fillstep .55s ease-out}}
+.steps .done {border-color:#087448;color:#087448;font-weight:700}
+.rank {padding:1.2rem;border:1px solid #d5ded9;border-radius:14px;overflow-wrap:anywhere}
+.rank b {margin-left:auto;color:#087448;font-size:1.22rem}
+.avatar {display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;
+background:#def6e8;color:#06482f;font-weight:700}
+.rank b,.stNumberInput input,[data-testid=stMetricValue],.receipt {font-variant-numeric:tabular-nums}
+.guide {background:#063e32;color:white;border-radius:18px;padding:28px}
+.guide img {display:block;width:100%;max-height:158px}
+.guide h3 {color:white;font-size:1.45rem;padding:1rem 0}
+.guide ol {padding:0;margin:0;list-style:none;counter-reset:step}
+.guide li {margin:0;padding:14px 0 14px 40px;border-top:1px solid #37665b;position:relative;color:#d0e8df}
+.guide li:before {counter-increment:step;content:counter(step);position:absolute;left:0;top:16px;
+background:#b8f4cb;color:#063e32;border-radius:50%;width:26px;text-align:center;font-weight:700}
+.guide b {display:block;color:white}
+.receipt {justify-content:space-between;border-bottom:1px solid #dae3de;padding:12px 0}
+@media(max-width:780px) {
+.mast small {display:none}
+.steps {font-size:.8rem;text-align:center}
+}
+.hero {background:#063e32;color:white;padding:clamp(24px,5vw,52px);border-radius:18px;margin:10px 0}
+.hero h1 {font-size:clamp(2rem,4vw,3.3rem);line-height:1.1;letter-spacing:-.04em;color:white;max-width:620px}
+.hero em {color:#aff0bc;font-family:Georgia,serif}
+.hero p {color:#e1f3ea;font-size:1.1rem;max-width:520px}
+.job {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.job strong {font-size:1.2rem;overflow-wrap:anywhere}
+.badge {color:#086039;background:#def6e8;border-radius:20px;padding:4px 12px;font-size:.85rem}
+.profile {border:1px solid #d5ded9;border-radius:14px;padding:16px;margin-bottom:14px}
+.profile .rank {border:0;padding:0 0 12px}
+.profile p {color:#476158;margin:8px 0}
+[data-testid=stSidebar] [role=radiogroup] label {padding:8px 0}
+[data-testid=stSidebar] [role=radiogroup] p {font-weight:600}
+.flow {flex-wrap:wrap}
+.flow span {min-width:85px}

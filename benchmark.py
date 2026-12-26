@@ -26,3 +26,4 @@ print("\nEXPLAIN ANALYZE (vector search):")
 cur.execute("""EXPLAIN (ANALYZE, BUFFERS) SELECT user_id FROM users WHERE role='freelancer'
   ORDER BY bio_embedding <=> (SELECT desc_embedding FROM projects WHERE project_id=%s) LIMIT 20""", (projs[0],))
 print("\n".join(r[0] for r in cur.fetchall()))
+c.close()

@@ -2,5 +2,8 @@ psycopg2-binary
 numpy
 pandas
 faker
-streamlit
-sentence-transformers   # optional: without it a hashing-embedding fallback is used
+streamlit>=1.50,<2
+# Optional semantic model: pip install sentence-transformers
+
+pytest>=8
+graphviz>=0.19
