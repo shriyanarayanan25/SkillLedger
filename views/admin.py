@@ -2,7 +2,8 @@ import streamlit as st
 
 import demo_race
 from db import q, run
-from money import money, reconciliation
+from money import money, reconciliation, table
+from views.session import require_admin
 
 
 def safety_demo():
@@ -29,6 +30,44 @@ def safety_demo():
                 st.text(f"Request {n} · {result[f'request_{n}']}")
 
 
+def refund_section():
+    require_admin()
+    st.subheader("Refunds / Cancellations")
+    st.caption("Confirm the client’s reason outside the app. Cancellation refunds all funded milestones and stops future payments. Released payments are final.")
+    if "refund_notice" in st.session_state:
+        st.success(st.session_state.pop("refund_notice"))
+    contracts = q("""
+        SELECT c.contract_id, p.title, u.name FROM contracts c
+        JOIN projects p USING(project_id) JOIN users u ON u.user_id=c.client_id
+        WHERE c.status='active' ORDER BY c.contract_id DESC
+    """)
+    if contracts.empty:
+        st.caption("No active contracts.")
+        return
+    labels = {r.contract_id: f"{r.title} · {r.name} · #{r.contract_id}" for r in contracts.itertuples()}
+    cid = st.selectbox("Contract", list(labels), format_func=labels.get)
+    funded = q("SELECT milestone_id, title, amount FROM milestones "
+               "WHERE contract_id=%s AND status='funded' ORDER BY milestone_id", (cid,))
+    if funded.empty:
+        st.caption("No funded milestones. Cancellation will close the contract without moving money.")
+    else:
+        table(funded, "amount")
+    choices = {0: f"Cancel contract and refund all · {money(sum(funded.amount))}"}
+    for item in funded.itertuples():
+        choices[item.milestone_id] = f"Refund #{item.milestone_id} · {item.title} · {money(item.amount)}"
+    mid = st.selectbox("Action", list(choices), format_func=choices.get)
+    ids = funded.milestone_id.tolist()
+    confirmed = st.checkbox("I confirm this action", key=f"confirm_{cid}_{mid}_{ids}")
+    if st.button("Refund milestone" if mid else "Cancel contract", disabled=not confirmed) and confirmed:
+        if mid:
+            run("SELECT fn_refund_milestone(%s)", (mid,))
+            st.session_state.refund_notice = f"Milestone #{mid} refunded."
+        else:
+            run("SELECT fn_cancel_contract(%s,%s)", (cid, ids))
+            st.session_state.refund_notice = f"Contract #{cid} cancelled. Refunded {money(sum(funded.amount))}."
+        st.rerun()
+
+
 def render():
     st.header("Admin & Analytics")
     held, released, fees = run("""
@@ -48,6 +87,7 @@ def render():
     else:
         st.bar_chart(counts, x="status", y="projects", color="#087448", height=240)
         st.dataframe(counts, hide_index=True)
+    refund_section()
     st.subheader("Wallet reconciliation")
     reconciliation()
     with st.expander("Under the hood"):

@@ -11,6 +11,12 @@ ROLE_PAGES = {
 }
 
 
+def require_admin():
+    if st.session_state.get("user", {}).get("role") != "admin":
+        st.error("Only an admin can issue refunds or cancel contracts.")
+        st.stop()
+
+
 def login():
     if "user" in st.session_state:
         return st.session_state.user

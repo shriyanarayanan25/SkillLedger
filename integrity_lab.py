@@ -44,6 +44,7 @@ def scratch(committed=False):
             cur.execute("CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pgcrypto")
             cur.execute(f"CREATE SCHEMA {name}; SET search_path TO {name}, public")
             cur.execute((ROOT / "sql/01_schema.sql").read_text())
+            cur.execute((ROOT / "sql/04_cancellation.sql").read_text())
             cur.execute(f"SET search_path TO {name}")
             if committed:
                 conn.commit()

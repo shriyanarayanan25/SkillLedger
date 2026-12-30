@@ -80,13 +80,14 @@ def show_contract(contract, milestones):
         titles = milestones.set_index("milestone_id").title
         mid = int(st.selectbox("Milestone", milestones.milestone_id, format_func=lambda i: f"{titles[i]} · #{i}"))
         status = milestones.set_index("milestone_id").status[mid]
-        fund, release, refund = st.columns(3)
-        if fund.button("Fund into escrow", disabled=not owner or status != "pending"):
+        can_pay = owner and contract.status.iloc[0] == "active"
+        fund, release = st.columns(2)
+        if fund.button("Fund into escrow", disabled=not can_pay or status != "pending"):
             run_action("SELECT fn_fund_milestone(%s)", (mid,), "Milestone funded.")
-        if release.button("Release payment", type="primary", disabled=not owner or status != "funded"):
+        if release.button("Release payment", type="primary", disabled=not can_pay or status != "funded"):
             run_action("SELECT fn_release_milestone(%s)", (mid,), "Payment released. Platform fee deducted (5%).")
-        if refund.button("Refund client", disabled=not owner or status != "funded"):
-            run_action("SELECT fn_refund_milestone(%s)", (mid,), "Milestone refunded to the client.")
+    if contract.status.iloc[0] == "active":
+        st.caption("Settle disputes directly with the other party. Clients can contact the admin outside the app with a refund or cancellation reason.")
     ledger(cid)
     if contract.status.iloc[0] == "completed":
         reviews(contract.iloc[0], user)
@@ -138,6 +139,9 @@ def render():
     steps = ["Posted", "Offer", "Accepted", "Funded", "Paid"]
     if not contract.empty and milestones.status.eq("refunded").any():
         steps[-1] = "Refunded" if milestones.status.eq("refunded").all() else "Settled"
+    if row.status == "cancelled":
+        steps[-1] = "Cancelled"
+        stage = 5
     progress = "".join(f'<span class="{"done" if i < stage else ""}">{step}</span>'
                        for i, step in enumerate(steps))
     st.html(f'<div class="steps">{progress}</div>')

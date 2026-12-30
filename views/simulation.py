@@ -4,6 +4,7 @@ import streamlit as st
 
 from db import run, transaction
 from money import ledger, money
+from views.session import require_admin
 
 LAB = "payment_lab"
 
@@ -28,6 +29,8 @@ def new_demo(amount):
 
 def action(label, function, args, disabled=False, primary=False):
     if st.button(label, disabled=disabled, type="primary" if primary else "secondary"):
+        if function == "fn_refund_milestone":
+            require_admin()
         slots = ",".join(["%s"] * len(args))
         try:
             run(f"SELECT {function}({slots})", args, schema=LAB)
@@ -39,7 +42,7 @@ def action(label, function, args, disabled=False, primary=False):
 
 def payment_simulation():
     st.header("Payment Simulation")
-    st.caption("Explore a logo commission with isolated accounts. Balances show only this demo’s transfers.")
+    st.caption("Explore a logo commission with isolated accounts. Only admins can simulate refunds.")
     if "demo" not in st.session_state:
         amount = st.number_input("Milestone amount (₹)", 1.0, 100000.0, 100.0, format="%.2f")
         if st.button("Create demo accounts", type="primary"):
@@ -77,7 +80,7 @@ def payment_simulation():
     elif refunded:
         st.success(f"Escrow → Client {money(balance)}. No platform fee.")
     elif disputed:
-        st.warning("An open dispute blocks release. Resolve it or refund the client.")
+        st.warning("An existing dispute blocks release. Reset the demo to start again.")
     elif funded:
         st.info(f"Client → Escrow · {money(held)} locked. " + ("Work submitted." if submitted else "Awaiting work."))
     elif deposited:
@@ -91,12 +94,7 @@ def payment_simulation():
         action("Submit work", "fn_submit_work", (mid,), not funded or submitted, True)
     with buttons[3]:
         action("Release", "fn_release_milestone", (mid,), not funded or not submitted or disputed, True)
-    if funded:
-        if disputed:
-            action("Resolve dispute", "fn_resolve_dispute", (mid,))
-        else:
-            reason = st.text_input("Dispute reason", placeholder="What needs to change?")
-            action("Open dispute", "fn_open_dispute", (mid, client, reason), not reason.strip())
+    if funded and st.session_state.user["role"] == "admin":
         action("Refund client", "fn_refund_milestone", (mid,))
     new_amount = st.number_input("Next demo amount (₹)", 1.0, 100000.0, float(amount), format="%.2f")
     if st.button("Reset demo"):
@@ -107,6 +105,6 @@ def payment_simulation():
         st.caption("Release and receipt happen in the same transaction. Submission records a timestamp without moving funds.")
         function = st.selectbox("Inspect a stored function", [
             "fn_demo_deposit", "fn_deposit", "fn_fund_milestone", "fn_submit_work", "fn_release_milestone",
-            "fn_refund_milestone", "fn_open_dispute", "fn_resolve_dispute"])
+            "fn_refund_milestone"])
         st.code(run("SELECT pg_get_functiondef(oid) FROM pg_proc WHERE pronamespace=current_schema::regnamespace AND proname=%s",
                     (function,), schema=LAB)[0], language="sql")

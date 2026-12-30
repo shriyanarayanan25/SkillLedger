@@ -48,9 +48,9 @@ The marketplace pages use real project records. Use Payment Simulation or the ad
 | 0:00–0:45 | Sign in as client. Post a ₹100.00 project with Frontend selected. Open Matches. | Compare the three rankings under **Under the hood**. The graph walks from required skills to descendants. |
 | 0:45–1:30 | Open Contracts. Switch to freelancer and send a ₹100.00 offer. Return to client and accept. | The selected project persists. Acceptance creates one contract and rejects remaining pending offers. |
 | 1:30–2:15 | Add a ₹100.00 milestone, fund it, release it and publish a review. | Read the debit and credit columns. Release moves ₹95.00 to the freelancer and ₹5.00 to the platform. |
-| 2:15–3:30 | Open Payment Simulation, create accounts, deposit, lock, submit work and open a dispute. Resolve it, then release. | Release is disabled while disputed. The four balances and SQL definitions show the effects of each step. |
-| 3:30–4:00 | Reset demo, deposit, lock and refund. | The client gets ₹100.00 back with no fee. Reset creates new accounts and keeps earlier entries. |
-| 4:00–5:00 | Sign in as admin. Inspect totals, projects by status and reconciliation. Run both race buttons under **Under the hood**. | Two requests without locking can pay twice. With locking one succeeds and one is rejected. Marketplace balances stay unchanged. |
+| 2:15–3:30 | Open Payment Simulation, create accounts, deposit, lock, submit work and release. | The four balances and SQL definitions show the effects of each step. |
+| 3:30–4:00 | Switch to admin. In Payment Simulation, create accounts, deposit, lock and refund. | The client gets ₹100.00 back with no fee. Reset creates new accounts and keeps earlier entries. |
+| 4:00–5:00 | Open Admin / Analytics. Inspect totals, projects by status and reconciliation. Run both race buttons under **Under the hood**. | Two requests without locking can pay twice. With locking one succeeds and one is rejected. Marketplace balances stay unchanged. |
 
 ## Architecture
 
@@ -118,18 +118,19 @@ Sign in as **admin** and choose **Database Design & Integrity** from the workspa
 
 - **ER Diagram** reads the current marketplace catalog, including composite keys. Choose a module or all tables. Expand the columns table for the exact foreign key targets.
 - **Integrity Checks** shows the marketplace enforcement SQL. Each attempt builds the repository schema in a fresh transaction in `skillledger_test`, forces deferred checks, captures the PostgreSQL error and rolls back.
-- **Refunds** replays a selected example with real SQL functions. Lock and refund to see a second refund rejected. Reset, lock and release to see a refund after release rejected. The normal Contracts page has a separate **Refund client** action for the owning client. It moves actual marketplace funds. A refunded allocation frees budget while the contract remains active.
+- **Refunds** replays a selected example with real SQL functions. Lock and refund to see a second refund rejected. Reset, lock and release to see a refund after release rejected. For marketplace funds, clients give their reason to the admin outside the app. Only the admin can confirm a milestone refund or cancel an active contract in **Admin / Analytics → Refunds / Cancellations**. Cancellation returns all funded milestones in one transaction, preserves released payments and blocks further payments. Clients and freelancers settle disputes directly. A refunded allocation frees budget while the contract remains active.
 - **Test Results** runs pytest and reads its JUnit report. Results and UTC finish time are kept in the current Streamlit session.
 
 The test database must be named `skillledger_test`. The app derives its connection from `DATABASE_URL` by changing only the database name. For a different host or role set `TEST_DATABASE_URL` explicitly. Use a role that can create scratch schemas and install vector and pgcrypto there. No marketplace seed is needed in the test database.
 
 ### Existing Compose installations
 
-Keep existing data. Install the updated requirements, create the test database once if missing and replace only the allocation function. The following commands target the default Compose marketplace. Do not run setup or seed during this update.
+Keep existing data. Install the updated requirements, create the test database once if missing and apply the cancellation migration and update the allocation function. The following commands target the default Compose marketplace. Do not run setup or seed during this update.
 
 ```bash
 python -m pip install -r requirements.txt
 docker compose exec db createdb -U postgres skillledger_test
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -1 -U postgres -d skillledger < sql/04_cancellation.sql
 sed -n '/^CREATE OR REPLACE FUNCTION fn_limit_milestones()/,/^END /p' sql/01_schema.sql | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d skillledger
 ```
 

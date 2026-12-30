@@ -14,6 +14,7 @@ from db import q
 from integrity_lab import ROOT, rejection, scenario, scratch, lab_dsn
 from money import money, table
 from views import catalog
+from views.session import require_admin
 
 
 # The last two fields identify the expected SQLSTATE and diagnostic text.
@@ -107,6 +108,7 @@ def snapshot(cur):
 
 
 def refund_history(amount, stage):
+    require_admin()
     # Replay only the selected steps in one rollback-only transaction. No shared demo balances.
     with scratch() as (cur, _):
         scenario(cur, amount)

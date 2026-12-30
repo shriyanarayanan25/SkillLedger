@@ -166,3 +166,36 @@ def test_refund_rejected_after_settlement(funded, action):
 
 def test_database_isolation():
     assert run("SELECT current_database()") == ("skillledger_test",)
+
+
+def test_cancel_preserves_release_and_blocks_future_payments(contract):
+    paid, first, second, pending = [add(contract, amount) for amount in (20, 30, 40, 10)]
+    run("SELECT fn_deposit(1,100)")
+    for mid in (paid, first, second):
+        run("SELECT fn_fund_milestone(%s)", (mid,))
+    run("SELECT fn_release_milestone(%s)", (paid,))
+    with pytest.raises(psycopg2.Error, match="Funding changed"):
+        run("SELECT fn_cancel_contract(%s,%s)", (contract, [first]))
+    run("SELECT fn_cancel_contract(%s,%s)", (contract, [first, second]))
+    assert run("SELECT status FROM contracts") == ("cancelled",)
+    assert run("SELECT status FROM projects") == ("cancelled",)
+    assert run("SELECT array_agg(status ORDER BY milestone_id) FROM milestones")[0] == [
+        "released", "refunded", "refunded", "pending"]
+    with pytest.raises(psycopg2.Error, match="active contract"):
+        run("SELECT fn_fund_milestone(%s)", (pending,))
+    with pytest.raises(psycopg2.Error, match="not funded"):
+        run("SELECT fn_release_milestone(%s)", (first,))
+    assert balances() == [-100, 0, 1, 80, 19]
+
+
+def test_cancel_rolls_back_every_refund_on_error(contract):
+    run("SELECT fn_deposit(1,100)")
+    for _ in range(2):
+        run("SELECT fn_fund_milestone(%s)", (add(contract, 50),))
+    run("ALTER TABLE ledger_entries ADD CONSTRAINT reject_second CHECK (kind <> 'refund' OR milestone_id <> 2)")
+    with pytest.raises(psycopg2.Error, match="reject_second"):
+        run("SELECT fn_cancel_contract(%s)", (contract,))
+    assert run("SELECT count(*) FROM milestones WHERE status='funded'") == (2,)
+    assert run("SELECT count(*) FROM ledger_entries WHERE kind='refund'") == (0,)
+    assert run("SELECT status FROM contracts") == ("active",)
+    assert balances() == [-100, 100, 0, 0, 0]

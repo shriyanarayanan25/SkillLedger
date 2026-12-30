@@ -12,6 +12,7 @@ def setup():
             # pgvector and pgcrypto are installed once in public.
             cur.execute(f"SET LOCAL search_path TO {schema}, public")
             cur.execute(Path("sql/01_schema.sql").read_text())
+            cur.execute(Path("sql/04_cancellation.sql").read_text())
             if schema == "public":
                 cur.execute(Path("sql/02_matching.sql").read_text())
 
